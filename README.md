@@ -9,11 +9,11 @@ x86 · x64 · ARM · AArch64 · Shellcode Triage · CFG · Grade</p>
   <img src="https://img.shields.io/badge/License-GPL--3.0--only-0a0a0a?style=flat-square&labelColor=b30000" alt="License GPL-3.0-only"/>
   <img src="https://img.shields.io/badge/Go-1.22%2B-0a0a0a?style=flat-square&labelColor=b30000" alt="Go 1.22+"/>
   <img src="https://img.shields.io/badge/OwlSec-Toolkit-0a0a0a?style=flat-square&labelColor=b30000" alt="OwlSec Toolkit"/>
-  <img src="https://img.shields.io/badge/Version-1.0-0a0a0a?style=flat-square&labelColor=b30000" alt="Version 1.0"/>
+  <img src="https://img.shields.io/badge/Version-2.0.0-0a0a0a?style=flat-square&labelColor=b30000" alt="Version 2.0.0"/>
 </p>
 
 <p align="center">
-  <a href="https://github.com/owlsecx/ODisasm/releases/tag/v1.0"><b>⬇️ Download v1.0</b></a> ·
+  <a href="https://github.com/owlsecx/ODisasm/releases/tag/v2.0.0"><b>⬇️ Download v2.0.0</b></a> ·
   <a href="https://owlsec.org"><b>owlsec.org</b></a>
 </p>
 
@@ -71,7 +71,18 @@ straight away whether a sample *looks* like shellcode and why. That is ODisasm.
 - **Instruction reference** — x86 one-byte opcode map, SSE/AVX mnemonics and
   per-instruction semantics
 - **Posture grading** from A+ to F with MITRE ATT&CK / CWE tagging
-- **Reports** as `txt`, `md`, `json`, `csv` or `sarif`
+- **Reports** as `txt`, `md`, `json`, `csv` or `sarif` — fully deterministic output,
+  so a report diffs cleanly in CI
+- **Batch triage** — `--batch DIR` decodes and triages every file in a folder into
+  one aggregate table (arch, grade, score and severity counts per file), with
+  optional per-file reports via `--output DIR`
+- **CI severity gate** — `--fail-on critical|high|medium|low` exits non-zero when any
+  finding reaches that severity, to block a pipeline on a malicious sample
+- **Shellcode export** — `--shellcode c|python|raw|hex|escaped` writes the decoded
+  bytes as a ready-to-use buffer (a C array, a Python `b"\x.."` blob, raw binary, or
+  a hex / `\x` string)
+- **String extraction** — `--strings` pulls printable ASCII and UTF-16 strings, with
+  their virtual addresses, from the code or section
 - **Interactive menu** with an in-app help page, a demo and a self-test
 - Standard library only — no third-party modules, a single static binary
 
@@ -87,7 +98,7 @@ straight away whether a sample *looks* like shellcode and why. That is ODisasm.
 ## 📥 Install / Download
 
 **Prebuilt Linux x86-64 binary** — download `ODisasm` from the
-[v1.0 release](https://github.com/owlsecx/ODisasm/releases/tag/v1.0):
+[v2.0.0 release](https://github.com/owlsecx/ODisasm/releases/tag/v2.0.0):
 
 ```bash
 chmod +x ODisasm
@@ -127,6 +138,19 @@ ODisasm --input payload.bin --arch x64 --cfg
 
 # see it work on a synthetic shellcode-style sample
 ODisasm --demo
+
+# triage a whole folder of samples into one table
+ODisasm --batch ./samples
+
+# CI gate: exit non-zero if any sample scores HIGH or worse
+ODisasm --input payload.bin --arch x64 --fail-on high
+
+# export a decoded sample as a C buffer (or python / raw / hex / escaped)
+ODisasm --hex "31c0..." --shellcode c
+ODisasm --input payload.bin --shellcode raw --output sc.bin
+
+# pull strings out of a .text section
+ODisasm --input /bin/ls --strings
 ```
 
 Run `ODisasm --help` for every flag.
@@ -152,6 +176,7 @@ semantics.go   instruction semantics, SSE/AVX mnemonics and ARM examples
 tui.go         interactive menu and screens
 help.go        in-app help pages
 selftest.go    demo sample and built-in decoder self-tests
+extra.go       batch triage, CI fail-on gate, shellcode export and string extraction
 ```
 
 ---

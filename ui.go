@@ -12,7 +12,7 @@ const (
 	SUITE   = "Owl Disassembly Suite"
 	TAGLINE = "Multi-Arch Disassembler"
 	SUBLINE = "x86 · x64 · ARM · ARM64 · ELF/PE/Mach-O · Recursive · Triage · Grade"
-	VERSION = "1.0"
+	VERSION = "2.0.0"
 	AUTHOR  = "khaled.s.haddad"
 	WEBSITE = "owlsec.org"
 )

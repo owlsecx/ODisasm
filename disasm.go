@@ -356,7 +356,12 @@ func countMnemonics(insns []Insn) []KV {
 	for k, v := range m {
 		ps = append(ps, pr{k, v})
 	}
-	sort.Slice(ps, func(i, j int) bool { return ps[i].v > ps[j].v })
+	sort.Slice(ps, func(i, j int) bool {
+		if ps[i].v != ps[j].v {
+			return ps[i].v > ps[j].v
+		}
+		return ps[i].k < ps[j].k // deterministic tie-break by mnemonic
+	})
 	var out []KV
 	for i, p := range ps {
 		if i >= 20 {

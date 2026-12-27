@@ -51,6 +51,12 @@ func usage() {
 		"--output FILE      write the report to FILE",
 		"--no-color         disable ANSI colour",
 	})
+	printHelpSection("BATCH & EXPORT", []string{
+		"--batch DIR        triage every file in DIR into one posture table",
+		"--fail-on SEV      CI gate: exit 2 if any finding >= critical|high|medium|low",
+		"--shellcode FMT    export the bytes as shellcode: c | python | raw | hex | escaped",
+		"--strings          extract printable ASCII / UTF-16 strings from the bytes",
+	})
 	printHelpSection("GENERAL", []string{
 		"--demo             synthetic shellcode-style sample with triage",
 		"--selftest         decoder correctness tests (exit 0/1)",
@@ -189,6 +195,10 @@ func main() {
 	fs.BoolVar(&recursive, "recursive", false, "")
 	fs.BoolVar(&cfg, "cfg", false, "")
 	fs.BoolVar(&showOps, "opcodes", false, "")
+	fs.StringVar(&flagBatch, "batch", "", "")
+	fs.StringVar(&flagFailOn, "fail-on", "", "")
+	fs.StringVar(&flagShellOut, "shellcode", "", "")
+	fs.BoolVar(&flagStrings, "strings", false, "")
 	if err := fs.Parse(os.Args[1:]); err != nil {
 		if err == flag.ErrHelp {
 			return
@@ -202,6 +212,10 @@ func main() {
 	if len(os.Args) == 1 {
 		interactive()
 		return
+	}
+	if failRank(flagFailOn) < 0 {
+		errMsg("--fail-on must be one of: critical|high|medium|low|none")
+		os.Exit(2)
 	}
 	archSet := false
 	fs.Visit(func(f *flag.Flag) {
@@ -229,6 +243,8 @@ func main() {
 		}
 		table([]string{"OP", "MNEMONIC"}, rows)
 		return
+	case flagBatch != "":
+		os.Exit(runBatch(flagBatch, format, output, flagFailOn, archStr))
 	case input != "" || hexIn != "":
 		arch, bits, ok := parseArch(archStr)
 		if !ok {
@@ -260,6 +276,12 @@ func main() {
 			errMsg(err.Error())
 			os.Exit(2)
 		}
+		if flagShellOut != "" {
+			os.Exit(emitShellcode(j, flagShellOut, output))
+		}
+		if flagStrings {
+			os.Exit(runStrings(j, 4))
+		}
 		insns, _, rep, err := runJob(j)
 		if err != nil {
 			errMsg(err.Error())
@@ -273,7 +295,7 @@ func main() {
 			fmt.Println()
 			printCFG(buildCFG(insns), 0)
 		}
-		return
+		os.Exit(gateExit(rep, flagFailOn))
 	default:
 		usage()
 	}
